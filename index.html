@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BufferLab v0.1.0-beta · Line simulator</title>
+<link rel="stylesheet" href="lab.css">
+<header><nav><strong><svg width="34" height="34" viewBox="0 0 34 34"><path fill="#088579" d="M1 9L17 1 33 9 17 17ZM1 14L17 22 33 14V20L17 28 1 20Z"/><path fill="#143848" d="M1 23L17 31 33 23V26L17 34 1 26Z"/></svg>Buffer<span>Lab</span></strong>
+<div id="tabs"><button data-view="live">Simulation</button><button data-view="build">Line setup</button><button data-view="opt">Optimize</button></div>
+<button id="help">ⓘ &nbsp; Quick guide</button></nav></header>
+<dialog id="guide"><form method="dialog"><button style="float:right">Close</button></form><h2>Explore a production line</h2>
+<p><b>1. Start</b> with a scenario. The opening example is paused after one simulated hour. Reset starts empty. Changing scenarios replaces edits.</p>
+<p><b>2. Watch</b> gold parts move left to right. Blocked means no room downstream. Starved means waiting for a part. Tap a running machine to try a 60-second fault.</p>
+<p><b>3. Compare</b> changes in Optimize. Estimates use fresh shifts without manual faults. Applying a change resets the line.</p>
+<details><summary>How the model works</summary><p>Each station processes one part at a time. Transfers take zero simulated time. Queues show up to five parts and the exact count. Supply and discharge are unlimited. Random failures occur during processing and repairs resume the interrupted cycle.</p><p>Throughput includes startup. The trend shows each minute’s output scaled to an hourly rate. Example inputs are illustrative. Check your line against measured shifts before making equipment decisions.</p></details></dialog>
+<main>
+<div class="row heading"><h1 id="title">Production line</h1><label>Scenario &nbsp;<select id="example"></select></label></div>
+<div id="error" role="alert"></div>
+<div id="live">
+<p class="intro">Test how machine speeds and buffer space affect output. Choose a scenario, press <b>Run</b>, then use <b>Optimize</b> to compare changes.</p>
+<div id="metrics"></div>
+<section class="floor">
+<div class="row tools"><div><button id="run" class="primary">▶ Run</button> <select aria-label="Playback speed" id="speed"><option value="1">1×</option><option selected value="10">10×</option><option value="60">60×</option></select> <button id="reset">↺ Reset</button></div>
+<div><button id="step">+ 1 s</button> <button id="hour">+ 1 hour</button> <button id="shift">+ 8 hours</button></div></div>
+<div id="flow"></div>
+<div class="row foot"><span id="status"></span><span class="swipe">Swipe to follow the line →</span><span>Queued parts / capacity</span></div>
+</section>
+<div class="lower"><section><div class="row"><h2>Station utilization</h2><div id="legend"></div></div><div id="stats"></div></section>
+<section><div class="row"><h2>Shift trends</h2><select id="plot" aria-label="Trend"><option>Throughput</option><option>Queued parts</option></select></div><div id="charts"></div><small id="window"></small></section></div>
+</div>
+<div id="build" hidden><section><h2>Station settings</h2><p id="story"></p>
+<button id="minus">− Last station</button><button id="plus">+ Station</button>
+<label>Seed <input id="seed" type="number" value="42"></label>
+<p><b>MTBF (hours)</b> is the average operating time between failures. Enter 0 to disable automatic failures.<br>
+<b>MTTR (minutes)</b> is the average repair time. Enter a positive value when failures are enabled.</p>
+<p>Rename a station or use ↑ ↓ to change its position. Machine settings move with it. Buffer sizes stay at their positions. Selecting another scenario replaces your edits.</p>
+<div id="config"></div>
+<p>For a failure every 2 hours on average and a 5-minute repair, enter <b>2</b> for MTBF and <b>5</b> for MTTR.
+Variation applies equally above and below the cycle time. A buffer of 0 requires direct handoff. Edits reset the run.</p>
+<button class="primary" data-view="live">View simulation →</button></section></div>
+<div id="opt" hidden>
+<section>
+<b>Buffer sizing</b>
+<p>Estimate storage for an average target over eight-hour shifts starting empty. Individual shifts can fall short. Each gap has the same upper limit. The search estimates a solution and may miss the minimum.</p>
+<label>Target (parts/h) <input type="number" id="target" min="0" step="any"></label>
+<label>Max slots per gap <input type="number" id="limit" min="0" value="30"></label>
+<button class="primary" id="solve">Size buffers</button><button id="cancel" hidden>Cancel</button>
+<div id="answer" aria-live="polite"></div>
+<button id="apply" hidden>Apply buffers and reset run</button>
+</section>
+<section>
+<b>Bottleneck analysis</b>
+<p>Compare simulated changes one at a time. Confirm estimates with measured shift data. Each trial starts empty and uses the same ten shift seeds. Extra slots are tested independently of the sizing limit.</p>
+<label>Reduce cycle time by <input id="cut" type="number" value="10" min="0" max="99" step="any"> %</label>
+<label>Add <input id="extra" type="number" value="10" min="1"> slots at one gap</label>
+<button class="primary" id="compare">Compare gains</button><button id="abortStudy" hidden>Cancel</button>
+<div id="study" aria-live="polite"></div>
+</section>
+</div></main>
+<script src="engine.js"></script>
+<script src="trends.js"></script>
+<script src="scenarios.js"></script>
+<script src="optimizer.js"></script>
+<script src="sizing.js"></script>
+<script src="study.js"></script>
+<script src="ui.js"></script>
+<script>
+const $=id=>document.getElementById(id)
+let sim,timer,rows,trends
+function stop(){clearInterval(timer);timer=null;$('run').textContent='▶ Run'; updateStatus()}
+function reset(){
+ clearStudy()
+ clearSizing()
+ stop()
+ sim=null; clearDisplay()
+ $('charts').replaceChildren()
+ $('window').textContent=''
+ try{
+ const values=rows
+ if(!Number.isInteger($('seed').valueAsNumber))throw Error('Enter an integer seed')
+ sim=new Line(values.map(([cycle,jitter,mtbf,mttr])=>({cycle,jitter:jitter/100,mtbf,mttr})),values.slice(0,-1).map(r=>r[4]),$('seed').valueAsNumber)
+ trends=new Trends(sim)
+ render()
+ }catch(e){$('error').textContent=e.message;$('flow').innerHTML=$('stats').innerHTML=''}
+}
+// Keep exact scenario times in seconds. Round only the displayed fields.
+const fields=['Cycle time (sec)','Variation (± %)','MTBF (hours)','MTTR (minutes)','Buffer after (pcs)']
+const factors=[1,1,3600,60,1]
+const presets=[[],[],[],['Rinse','Fill','Label','Case pack'],['Saw','Turn','Mill','Inspect','Wash'],['Pick','Assemble','Torque','Test','Pack']]
+function stationName(i){return rows[i].label?.trim()||'Station '+(i+1)}
+function safeName(i){
+ const text=document.createElement('span')
+ text.textContent=stationName(i)
+ return text.innerHTML
+}
+function stationLabel(i){return 'M'+(i+1)+' '+safeName(i)}
+function configure(){
+ $('minus').disabled=rows.length<=2
+ $('plus').disabled=rows.length>=10
+ $('config').innerHTML='<table><tr><th>Station</th>'+fields.map(f=>`<th>${f}</th>`).join('')+'</tr>'+rows.map((r,i)=>
+   `<tr><td><div class="stationEditor">M${i+1}
+   <input type="text" maxlength="32" data-name="${i}" placeholder="Station ${i+1}" aria-label="M${i+1} name">
+   <button data-move="-1" data-index="${i}" aria-label="Move M${i+1} up" ${i===0?'disabled':''}>↑</button>
+   <button data-move="1" data-index="${i}" aria-label="Move M${i+1} down" ${i===rows.length-1?'disabled':''}>↓</button></div></td>`+r.map((v,j)=>{
+     if(j===4&&i===rows.length-1)return '<td>Exit</td>'
+     const display=factors[j]===1?v:Number((v/factors[j]).toPrecision(6))
+     return `<td data-label="${fields[j]}"><input type="number" step="any" min="0" id="${i}_${j}" aria-label="M${i+1} ${fields[j]}" value="${display}"></td>`
+   }).join('')+'</tr>').join('')+'</table>'
+ $('config').querySelectorAll('[data-name]').forEach(input=>input.value=rows[input.dataset.name].label||'')
+ reset()
+}
+$('config').oninput=e=>{
+ const input=e.target
+ if(input.dataset.name!==undefined){
+   rows[input.dataset.name].label=input.value
+   clearStudy();clearSizing()
+   if(sim){$('flow').replaceChildren();render()}
+   return
+ }
+ const [i,j]=input.id.split('_')
+ rows[i][j]=input.valueAsNumber*factors[j]
+ reset()
+}
+$('config').onclick=e=>{
+ const {index,move}=e.target.dataset
+ if(!move)return
+ const i=+index,j=i+Number(move)
+ if(!rows[j])return
+ const a=rows[i],b=rows[j]
+ ;[a[4],b[4]]=[b[4],a[4]]
+ rows[i]=b
+ rows[j]=a
+ configure()
+ $('config').querySelector(`[data-name="${j}"]`).focus({preventScroll:true})
+}
+$('seed').oninput=reset
+scenarios.forEach(([name])=>$('example').add(new Option(name)))
+$('example').onchange=()=>{
+ const [,target,story,data]=scenarios[$('example').selectedIndex]
+ $('story').textContent='Illustrative scenario · '+story
+ $('target').value=target
+ rows=data.map(([cycle,j=0,f=0,r=0,b=3])=>[cycle,j,f,r,b])
+ rows.forEach((row,i)=>{row.label=presets[$('example').selectedIndex][i];row.art=i})
+ configure()
+}
+$('plus').onclick=()=>{if(rows.length<10){rows.push(Object.assign([10,0,0,0,3],{art:rows.length}));configure()}}
+$('minus').onclick=()=>{if(rows.length>2){rows.pop();configure()}}
+
+function advance(n){if(sim){trends.advance(n);render()}}
+$('run').onclick=()=>{if(timer)return stop();if(sim){timer=setInterval(()=>advance(+$('speed').value/10),100);$('run').textContent='Ⅱ Pause';updateStatus()}}
+for(const [id,n] of Object.entries({step:1,hour:3600,shift:28800}))$(id).onclick=()=>{stop();advance(n)}
+$('reset').onclick=reset
+setupSizing()
+setupStudy()
+initUI()
+$('example').onchange()
+advance(3600)
+</script>
+
+
+

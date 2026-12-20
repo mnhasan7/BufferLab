@@ -1,0 +1,48 @@
+# BufferLab v0.1.0-beta
+
+Explore how machine speeds, downtime and storage affect finished parts per hour. Download and extract the repository, then open `index.html` in a browser. No installation or server is required.
+
+## Get started
+
+1. Choose a scenario and press **Run**. The opening demo is paused after one simulated hour. **Reset** starts empty.
+2. Watch the queues. A blocked machine cannot unload. A starved machine is waiting for a part. Tap a running station to simulate a 60-second fault.
+3. Edit inputs in **Line setup** or compare changes in **Optimize**. Applying changes resets the run.
+
+## How it works
+
+Enter cycles in seconds, variation in percent, MTBF in operating hours, MTTR in minutes and buffer capacity in pieces. Set MTBF to zero to disable failures. Gold parts show up to five queued pieces. The count is exact. Travel adds no simulated time.
+
+Unlimited raw feed and discharge, one part per station, FIFO storage, instantaneous transfer, blocking after processing. Exponential failure clocks advance only during production. Exponential repairs resume interrupted work. Manual faults preserve remaining failure life. Throughput includes startup. Seeded runs use one shared random stream.
+
+Shift trends retain 480 completed minutes. Each minute's output is multiplied by 60 for an hourly rate. Average queued parts is the time-weighted sum across buffers, excluding parts held by machines. The headline rate covers the whole run.
+
+## Sizing buffers
+Choose a scenario or edit the station settings. Enter finished parts per hour and a maximum number of storage slots per gap. Select Size buffers, review the results, then apply to reset the line with those capacities. The limit applies to proposed layouts. The current layout is always included for comparison.
+
+Each trial starts empty with no manual faults. Five sequential seeds starting at the configured seed drive the search. Ten additional seeds check shortlisted layouts. Both means must meet the target. The hit count shows shift variability. The check results also inform selection, so they are not an independent performance guarantee.
+
+The heuristic tests equal spacing and trims individual gaps in forward and reverse order from a qualifying layout. It assumes increasing storage generally helps. Random variation can break this assumption. A failed search does not prove infeasibility. All slots have equal cost. The illustrative examples use synthetic values and approximate tool stops and jams with exponential operating and repair times.
+
+## Bottleneck analysis
+Select Compare gains to test a cycle time reduction at each station and extra slots at each gap separately. The defaults are 10% and 10 slots. Each trial uses the same ten consecutive seeds as its baseline over empty-start eight-hour shifts. Manual faults and current inventory are excluded. A shared random stream means event sequences can diverge between layouts.
+
+The likely cycle bottleneck is the station with the largest clear cycle gain. A clear gain exceeds two standard errors of the ten paired differences. This is a screening heuristic without multiple comparison correction. Confirm close results with other seeds. Apply changes individually and rerun the analysis because gains can interact. Buffer trials ignore the sizing limit and the ranking excludes cost.
+
+
+## Checking results
+
+Run `node test.js` for the numerical tests. Run `node viewport-test.js` and open the generated mobile-test.html for seven browser layout checks. The line scrolls horizontally by design.
+
+For fixed cycles without downtime, the first part takes the sum of all cycles. Each following part takes the longest cycle. Tests use integer milliseconds for six lines over one and eight hours. The 14.4-second two-station case produces 249 parts in one hour. Events within one nanosecond of completion count as complete.
+
+The reliability checks keep a feeder continuously busy with a faster downstream station. Expected long-run parts/h equals 3600 divided by cycle seconds, multiplied by MTBF / (MTBF + MTTR) in common units. Each estimate pools 40 runs of 80 hours. This formula applies to the test setup. Blocking and starvation complicate general lines.
+
+| Cycle (s) | MTBF (min) | MTTR (min) | Expected parts/h | Simulated parts/h |
+|---|---|---|---|---|
+| 30 | 120 | 5 | 115.20 | 115.00 |
+| 6 | 10 | 1 | 545.45 | 545.20 |
+| 20 | 30 | 3 | 163.64 | 163.60 |
+
+These are synthetic benchmarks. Validate assumptions and compare with actual shift records before using a proposed layout for purchasing decisions. Very short cycles can make long jumps slow.
+In Line setup, type a station name or use the arrows to reorder machines. Names, graphics and timing settings follow the machine. Buffer capacities stay with the gaps. Renaming preserves elapsed time. Moving a station resets the run. Reloading the page or selecting a new scenario discards edits.
+
