@@ -150,3 +150,11 @@ footer a{display:inline-block;padding:13px 0;text-decoration:none;font-weight:60
 footer a:hover,footer a:focus-visible{text-decoration:underline}
 .footer-links{display:flex;gap:22px}
 @media(max-width:600px){footer .row{justify-content:center;gap:0;text-align:center}}
+.targets{margin-bottom:20px;justify-content:flex-start}
+.targets input{width:104px}
+.targets button{margin-left:auto}
+#pace{color:var(--teal);font:14px var(--mono)}
+.summary{padding:12px;background:#edf7f6;border-radius:8px}
+#fileStatus{display:block}
+#opt details{margin:14px 0}
+@media(max-width:650px){#pace{order:3;width:100%}.targets{gap:6px}.targets input{width:78px}.targets button{margin:0}}

@@ -1,5 +1,10 @@
 const states=['running','blocked','starved','down']
 function initUI(){
+ $('target').addEventListener('input',updatePace)
+ $('assumptions').onclick=()=>{
+   $('guide').querySelector('details').open=true
+   $('guide').showModal()
+ }
  $('example').selectedIndex=4
  $('help').onclick=()=>$('guide').showModal()
  $('plot').onchange=()=>{if(sim)render()}
@@ -29,6 +34,7 @@ function updateStatus(){
  $('status').textContent=timer?'● Running':sim?.time?'Ⅱ Paused':'Ready'
 }
 function clearDisplay(){
+ $('pace').textContent=''
  for(const id of ['error','metrics','flow','stats'])$(id).replaceChildren()
  updateStatus()
 }
@@ -65,7 +71,14 @@ function art(i){
  <path stroke="#75909f" stroke-width="9" stroke-dasharray="2 4" d="M18 117H54"/>
  <text x="132" y="122" font-family="Consolas" font-size="13" fill="white" text-anchor="end">M${i+1}</text></svg>`
 }
+function updatePace(){
+ const target=$('target').valueAsNumber
+ const diff=sim?.time?100*(sim.output*3600/sim.time/target-1):0
+ $('pace').textContent=!(target>0)?'Enter a positive target':!sim?.time?'Run to compare with target':
+   'Run average · '+(Math.abs(diff)<.05?'Within 0.05% of target':Math.abs(diff).toFixed(1)+'% '+(diff>0?'above':'below')+' target')
+}
 function render(){
+ updatePace()
  updateStatus()
  const t=sim.time||1
 

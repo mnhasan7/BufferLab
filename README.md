@@ -8,6 +8,10 @@ Explore how machine speeds, downtime and storage affect finished parts per hour.
 2. Watch the queues. A blocked machine cannot unload. A starved machine is waiting for a part. Tap a running station to simulate a 60-second fault.
 3. Edit inputs in **Line setup** or compare changes in **Optimize**. Applying changes resets the run.
 
+## Saving a line
+
+In Line setup, Save line downloads a JSON file with station names, order, graphics, timing, buffers, seed, target and comparison settings. Load line restores those settings after confirmation. Run history and analysis results are excluded.
+
 ## How it works
 
 Enter cycles in seconds, variation in percent, MTBF in operating hours, MTTR in minutes and buffer capacity in pieces. Set MTBF to zero to disable failures. Gold parts show up to five queued pieces. The count is exact. Travel adds no simulated time.
@@ -19,14 +23,14 @@ Shift trends retain 480 completed minutes. Each minute's output is multiplied by
 ## Sizing buffers
 Choose a scenario or edit the station settings. Enter finished parts per hour and a maximum number of storage slots per gap. Select Size buffers, review the results, then apply to reset the line with those capacities. The limit applies to proposed layouts. The current layout is always included for comparison.
 
-Each trial starts empty with no manual faults. Five sequential seeds starting at the configured seed drive the search. Ten additional seeds check shortlisted layouts. Both means must meet the target. The hit count shows shift variability. The check results also inform selection, so they are not an independent performance guarantee.
+Each eight-hour trial starts empty without manual faults. The search uses 12 shifts then screens shortlisted layouts with 30 more. Selection stops at the first shortlisted layout in slot-count order whose lower estimate reaches the target, or falls back to the highest screening mean if none qualifies. The chosen layout and baseline are evaluated on 100 fresh shifts. Apply requires the tested mean minus two standard errors to reach the target. This approximate range addresses sampling variation in the average only. The observed hit count describes individual shifts. Neither metric guarantees future output.
 
 The heuristic tests equal spacing and trims individual gaps in forward and reverse order from a qualifying layout. It assumes increasing storage generally helps. Random variation can break this assumption. A failed search does not prove infeasibility. All slots have equal cost. The illustrative examples use synthetic values and approximate tool stops and jams with exponential operating and repair times.
 
 ## Bottleneck analysis
-Select Compare gains to test a cycle time reduction at each station and extra slots at each gap separately. The defaults are 10% and 10 slots. Each trial uses the same ten consecutive seeds as its baseline over empty-start eight-hour shifts. Manual faults and current inventory are excluded. A shared random stream means event sequences can diverge between layouts.
+Compare gains screens cycle reductions, extra storage and shorter repairs separately over 30 shifts. Defaults are 10%, 10 slots and 20% respectively. Stations with automatic failures disabled skip repair trials. The leading clear change is compared with baseline on 100 additional shifts. Both use matching seeds, though a shared random stream means event sequences may diverge. Each trial starts empty and excludes manual faults.
 
-The likely cycle bottleneck is the station with the largest clear cycle gain. A clear gain exceeds two standard errors of the ten paired differences. This is a screening heuristic without multiple comparison correction. Confirm close results with other seeds. Apply changes individually and rerun the analysis because gains can interact. Buffer trials ignore the sizing limit and the ranking excludes cost.
+A clear gain exceeds twice the standard error of paired differences. Screening many options can produce false positives. Apply requires a clear gain in the separate check. Small differences between options may reverse with another seed. Buffer trials ignore the sizing limit and costs are excluded.
 
 
 ## Checking results
@@ -45,4 +49,3 @@ The reliability checks keep a feeder continuously busy with a faster downstream 
 
 These are synthetic benchmarks. Validate assumptions and compare with actual shift records before using a proposed layout for purchasing decisions. Very short cycles can make long jumps slow.
 In Line setup, type a station name or use the arrows to reorder machines. Names, graphics and timing settings follow the machine. Buffer capacities stay with the gaps. Renaming preserves elapsed time. Moving a station resets the run. Reloading the page or selecting a new scenario discards edits.
-

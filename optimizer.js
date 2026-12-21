@@ -10,7 +10,7 @@ function optimize({machines, current, seed, limit, target}, progress=()=>{}, Eng
   function evaluate(cap){
     const key=cap.join(',')
     if(!cache.has(key)){
-      const mean=sum(trials(cap,0,5))/5
+      const mean=sum(trials(cap,0,12))/12
       cache.set(key,{cap:[...cap],mean,total:sum(cap)})
       progress(cache.size)
     }
@@ -48,22 +48,29 @@ function optimize({machines, current, seed, limit, target}, progress=()=>{}, Eng
       }
     }
   }
-  function check(r){
-    if(!r.check){
-      const rates=trials(r.cap,5,10)
-      r.check={mean:sum(rates)/10,hits:rates.filter(x=>x>=target).length,
-        min:Math.min(...rates),max:Math.max(...rates)}
-    }
-    return r
+  function summary(r,start,n){
+    const rates=trials(r.cap,start,n)
+    const mean=sum(rates)/n
+    const se=Math.sqrt(sum(rates.map(x=>(x-mean)**2))/(n*(n-1)))
+    return {mean,lower:mean-2*se,upper:mean+2*se,hits:rates.filter(x=>x>=target).length,
+      min:Math.min(...rates),max:Math.max(...rates),n}
   }
-  check(baseline)
   const options=[...cache.values()].filter(allowed)
   const candidates=options.filter(meets).sort(smallest)
   const fastest=options.sort((a,b)=>b.mean-a.mean||a.total-b.total)[0]
   // Recheck a short list, including the strongest tested fallback.
-  const shortlist=[...candidates.slice(0,5),fastest]
+  const shortlist=[...candidates.slice(0,5),...candidates.filter(r=>r.cap.every(n=>n===r.cap[0])),fastest]
   if(allowed(baseline)&&meets(baseline)) shortlist.push(baseline)
-  const verified=shortlist.map(check).filter(r=>meets(r)&&meets(r.check)).sort(smallest)
-  return {baseline,result:verified[0]||check(fastest),success:verified.length>0,count:cache.size}
+  const screened=[...new Set(shortlist)].filter(meets).sort(smallest)
+  for(const r of screened){
+    r.screen=summary(r,12,30)
+    if(r.screen.lower>=target)break
+  }
+  const result=screened.find(r=>r.screen.lower>=target)||
+    screened.sort((a,b)=>b.screen.mean-a.screen.mean)[0]||fastest
+  // Freeze the selection before measuring it on previously unused shifts.
+  baseline.check=summary(baseline,42,100)
+  if(result!==baseline)result.check=summary(result,42,100)
+  return {baseline,result,success:result.check.lower>=target,count:cache.size,target}
 }
 if(typeof module!=='undefined') module.exports=optimize

@@ -23,6 +23,10 @@ window.onload=()=>{
    }
  }
  check('live')
+ if(!$('pace').textContent.includes('above'))errors.push('target')
+ $('assumptions').click()
+ if(!$('guide').querySelector('details').open)errors.push('assumptions')
+ $('guide').close()
  $('help').click()
  if(!$('guide').open)errors.push('guide')
  $('guide').close()
@@ -32,6 +36,12 @@ window.onload=()=>{
     $(id).dispatchEvent(new Event('input',{bubbles:true}))
  }
  if(sim.m[0].mtbf!==7200||sim.m[0].mttr!==300)errors.push('units')
+ const saved=JSON.stringify(lineData())
+ $('minus').click()
+ loadData(JSON.parse(saved))
+ if(JSON.stringify(lineData())!==saved||sim.time!==0)errors.push('save/load')
+ try{loadData({...lineData(),stations:[]});errors.push('invalid file accepted')}catch{}
+ if(JSON.stringify(lineData())!==saved)errors.push('invalid file changed line')
  $('example').selectedIndex=1
  $('example').onchange()
  const custom=$('config').querySelector('[data-name="1"]')

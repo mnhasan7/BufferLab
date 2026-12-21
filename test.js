@@ -67,7 +67,7 @@ function study(index){
 }
 for(let i=0;i<6;i++){
  const report=study(i)
- assert.equal(report.tests.length,2*scenarios[i][3].length-1)
+ assert.equal(report.tests.length,2*scenarios[i][3].length-1+scenarios[i][3].filter(r=>r[2]>0).length)
  const top=report.tests[0]
  if(i===0)assert.ok(report.tests.every(r=>!r.clear))
  if(i===1){
@@ -76,7 +76,7 @@ for(let i=0;i<6;i++){
    assert.equal(top.gain,25)
    assert.ok(report.tests.filter(r=>r.type==='buffer').every(r=>r.gain===0))
  }
- if(i===2)assert.ok(top.type==='buffer'&&top.i===0&&top.clear)
+ if(i===2)assert.ok(report.tests.some(r=>r.type==='mttr'&&r.i===0&&r.to===36))
 }
 
 console.log('Bottleneck and buffer comparisons passed')
@@ -121,3 +121,21 @@ for(const [slots,finished] of [[0,8],[5,11]]){
   assert.equal(outage.advance(74).output,finished)
 }
 console.log('Buffer protection during a known feeder outage passed')
+
+
+// A layout that looks good during selection must still fail on weak fresh shifts.
+class OptimisticSearch {
+  constructor(machines,cap,seed){this.seed=seed}
+  advance(){return {output:this.seed<42?880:720}}
+}
+const independent=optimize({machines:[{},{}],current:[1],seed:0,target:100,limit:2},undefined,OptimisticSearch)
+assert.equal(independent.success,false)
+assert.equal(independent.result.check.hits,0)
+assert.equal(independent.result.check.mean,90)
+const maintenance=compareGains({machines:[{cycle:20,mtbf:120,mttr:120},{cycle:10}],current:[1],
+ seed:42,target:110,cut:1,extra:1,repairCut:50},Line)
+assert.equal(maintenance.confirmation.type,'mttr')
+assert.equal(maintenance.confirmation.to,60)
+assert.ok(maintenance.confirmation.clear)
+assert.ok(maintenance.confirmation.hits<=100)
+console.log('Fresh shift validation and maintenance comparison passed')

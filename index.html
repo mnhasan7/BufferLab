@@ -9,9 +9,12 @@
 <p><b>1. Start</b> with a scenario. The opening example is paused after one simulated hour. Reset starts empty. Changing scenarios replaces edits.</p>
 <p><b>2. Watch</b> gold parts move left to right. Blocked means no room downstream. Starved means waiting for a part. Tap a running machine to try a 60-second fault.</p>
 <p><b>3. Compare</b> changes in Optimize. Estimates use fresh shifts without manual faults. Applying a change resets the line.</p>
-<details><summary>How the model works</summary><p>Each station processes one part at a time. Transfers take zero simulated time. Queues show up to five parts and the exact count. Supply and discharge are unlimited. Random failures occur during processing and repairs resume the interrupted cycle.</p><p>Throughput includes startup. The trend shows each minute’s output scaled to an hourly rate. Example inputs are illustrative. Check your line against measured shifts before making equipment decisions.</p></details></dialog>
+<details><summary>Model assumptions</summary><p>Each station processes one part at a time. Transfers take zero simulated time. Queues show up to five parts and the exact count. Supply and discharge are unlimited. Random failures occur during processing and repairs resume the interrupted cycle.</p><p>Failures and repairs use exponential times. The machining example approximates tool stops as random. No planned breaks, scrap, rework or parallel machines are modeled. Comparisons start empty without manual faults.</p><p>Throughput includes startup. The trend shows each minute’s output scaled to an hourly rate. Example inputs are illustrative. Check your line against measured shifts before making equipment decisions.</p></details></dialog>
 <main>
 <div class="row heading"><h1 id="title">Production line</h1><label>Scenario &nbsp;<select id="example"></select></label></div>
+<div class="row targets"><label>Target (parts/h) <input type="number" id="target" min="0" step="any"></label>
+<output id="pace"></output>
+<button id="assumptions">Model assumptions</button></div>
 <div id="error" role="alert"></div>
 <div id="live">
 <p class="intro">Test how machine speeds and buffer space affect output. Choose a scenario, press <b>Run</b>, then use <b>Optimize</b> to compare changes.</p>
@@ -28,6 +31,9 @@
 <div id="build" hidden><section><h2>Station settings</h2><p id="story"></p>
 <button id="minus">− Last station</button><button id="plus">+ Station</button>
 <label>Seed <input id="seed" type="number" value="42"></label>
+<button id="saveLine">Save line</button><button id="loadLine">Load line</button>
+<input hidden type="file" id="lineFile" accept=".json,application/json">
+<small id="fileStatus" role="status">Save settings as a file. Loading replaces this setup and starts empty.</small>
 <p><b>MTBF (hours)</b> is the average operating time between failures. Enter 0 to disable automatic failures.<br>
 <b>MTTR (minutes)</b> is the average repair time. Enter a positive value when failures are enabled.</p>
 <p>Rename a station or use ↑ ↓ to change its position. Machine settings move with it. Buffer sizes stay at their positions. Selecting another scenario replaces your edits.</p>
@@ -39,7 +45,6 @@ Variation applies equally above and below the cycle time. A buffer of 0 requires
 <section>
 <b>Buffer sizing</b>
 <p>Estimate storage for an average target over eight-hour shifts starting empty. Individual shifts can fall short. Each gap has the same upper limit. The search estimates a solution and may miss the minimum.</p>
-<label>Target (parts/h) <input type="number" id="target" min="0" step="any"></label>
 <label>Max slots per gap <input type="number" id="limit" min="0" value="30"></label>
 <button class="primary" id="solve">Size buffers</button><button id="cancel" hidden>Cancel</button>
 <div id="answer" aria-live="polite"></div>
@@ -47,8 +52,9 @@ Variation applies equally above and below the cycle time. A buffer of 0 requires
 </section>
 <section>
 <b>Bottleneck analysis</b>
-<p>Compare simulated changes one at a time. Confirm estimates with measured shift data. Each trial starts empty and uses the same ten shift seeds. Extra slots are tested independently of the sizing limit.</p>
+<p>Compare one change at a time over 30 shifts. Check the leading change on 100 fresh shifts. Extra slots ignore the sizing limit.</p>
 <label>Reduce cycle time by <input id="cut" type="number" value="10" min="0" max="99" step="any"> %</label>
+<label>Reduce MTTR by <input id="repairCut" type="number" value="20" min="0" max="99" step="any"> %</label>
 <label>Add <input id="extra" type="number" value="10" min="1"> slots at one gap</label>
 <button class="primary" id="compare">Compare gains</button><button id="abortStudy" hidden>Cancel</button>
 <div id="study" aria-live="polite"></div>
@@ -70,6 +76,7 @@ Variation applies equally above and below the cycle time. A buffer of 0 requires
 <script src="sizing.js"></script>
 <script src="study.js"></script>
 <script src="ui.js"></script>
+<script src="lines.js"></script>
 <script>
 const $=id=>document.getElementById(id)
 let sim,timer,rows,trends
@@ -142,6 +149,9 @@ $('config').onclick=e=>{
 $('seed').oninput=reset
 scenarios.forEach(([name])=>$('example').add(new Option(name)))
 $('example').onchange=()=>{
+ if($('example').selectedIndex>=scenarios.length)return
+ $('example').querySelector('[data-custom]')?.remove()
+ $('fileStatus').textContent=''
  const [,target,story,data]=scenarios[$('example').selectedIndex]
  $('story').textContent='Illustrative scenario · '+story
  $('target').value=target
@@ -159,9 +169,7 @@ $('reset').onclick=reset
 setupSizing()
 setupStudy()
 initUI()
+setupFiles()
 $('example').onchange()
 advance(3600)
 </script>
-
-
-
