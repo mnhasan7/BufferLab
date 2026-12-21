@@ -23,6 +23,22 @@ window.onload=()=>{
    }
  }
  check('live')
+ if(innerWidth<=900){
+   const verifyFlow=()=>{
+     const machines=[...document.querySelectorAll('.machine')]
+     const gaps=[...document.querySelectorAll('.gap')]
+     if($('flow').scrollWidth>$('flow').clientWidth||machines.some(m=>m.getBoundingClientRect().right>innerWidth))errors.push('line overflow')
+     gaps.forEach((g,i)=>{
+       const lane=g.firstChild.getBoundingClientRect()
+       if(!g.firstChild.clientWidth||lane.height<=lane.width||lane.top<machines[i].getBoundingClientRect().bottom-1||lane.bottom>machines[i+1].getBoundingClientRect().top+1)errors.push('vertical conveyor')
+     })
+   }
+   verifyFlow()
+   for(let i=0;i<5;i++)$('plus').click()
+   verifyFlow()
+   $('example').onchange()
+   advance(3600)
+ }
  if(!$('pace').textContent.includes('above'))errors.push('target')
  $('assumptions').click()
  if(!$('guide').querySelector('details').open)errors.push('assumptions')

@@ -7,7 +7,7 @@
 <button id="help">ⓘ &nbsp; Quick guide</button></nav></header>
 <dialog id="guide"><form method="dialog"><button style="float:right">Close</button></form><h2>Explore a production line</h2>
 <p><b>1. Start</b> with a scenario. The opening example is paused after one simulated hour. Reset starts empty. Changing scenarios replaces edits.</p>
-<p><b>2. Watch</b> gold parts move left to right. Blocked means no room downstream. Starved means waiting for a part. Tap a running machine to try a 60-second fault.</p>
+<p><b>2. Watch</b> gold parts move between stations. Blocked means no room downstream. Starved means waiting for a part. Tap a running machine to try a 60-second fault.</p>
 <p><b>3. Compare</b> changes in Optimize. Estimates use fresh shifts without manual faults. Applying a change resets the line.</p>
 <details><summary>Model assumptions</summary><p>Each station processes one part at a time. Transfers take zero simulated time. Queues show up to five parts and the exact count. Supply and discharge are unlimited. Random failures occur during processing and repairs resume the interrupted cycle.</p><p>Failures and repairs use exponential times. The machining example approximates tool stops as random. No planned breaks, scrap, rework or parallel machines are modeled. Comparisons start empty without manual faults.</p><p>Throughput includes startup. The trend shows each minute’s output scaled to an hourly rate. Example inputs are illustrative. Check your line against measured shifts before making equipment decisions.</p></details></dialog>
 <main>

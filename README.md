@@ -39,7 +39,7 @@ A clear gain exceeds twice the standard error of paired differences. Screening m
 
 ## Checking results
 
-Run `node test.js` for the numerical tests. Run `node viewport-test.js` and open the generated mobile-test.html for seven browser layout checks. The line scrolls horizontally by design.
+Run `node test.js` for the numerical tests. Run `node viewport-test.js` and open the generated mobile-test.html for seven browser layout checks. On narrow screens the line runs top to bottom. On desktop, longer lines can scroll horizontally.
 
 For fixed cycles without downtime, the first part takes the sum of all cycles. Each following part takes the longest cycle. Tests use integer milliseconds for six lines over one and eight hours. The 14.4-second two-station case produces 249 parts in one hour. Events within one nanosecond of completion count as complete.
 
