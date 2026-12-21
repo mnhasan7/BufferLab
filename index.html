@@ -2,6 +2,19 @@
 <html lang="en" prefix="og: https://ogp.me/ns#">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<script>
+// Load Tag Manager only on the published BufferLab page.
+if (location.origin === 'https://mnhasan7.github.io' &&
+    ['/BufferLab/', '/BufferLab/index.html'].includes(location.pathname)) {
+  window.dataLayer = window.dataLayer || []
+  window.gtag = function () { window.dataLayer.push(arguments) }
+  window.gtag('js', new Date())
+  const tag = document.createElement('script')
+  tag.async = true
+  tag.src = 'https://www.googletagmanager.com/gtm.js?id=GTM-TK64WHPM'
+  document.head.appendChild(tag)
+}
+</script>
 <title>BufferLab | Production Line Simulation &amp; Buffer Optimization</title>
 <meta name="description" content="Simulate machine downtime, size buffers between stations and see how often your line meets its throughput target over 100 simulated shifts.">
 <meta property="og:type" content="website">
