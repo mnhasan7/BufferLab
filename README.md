@@ -1,6 +1,10 @@
 # BufferLab v0.1.0-beta
 
-Explore how machine speeds, downtime and storage affect finished parts per hour. Download and extract the repository, then open `index.html` in a browser. No installation or server is required.
+Explore how machine speeds, downtime and storage affect finished parts per hour.
+
+**[Open BufferLab in your browser](https://mnhasan7.github.io/BufferLab/)**
+
+To run offline, download and extract the repository, then open `index.html` in a browser. No installation or server is required.
 
 ## Get started
 
