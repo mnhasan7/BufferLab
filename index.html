@@ -1,5 +1,7 @@
 <!doctype html>
-<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<html lang="en" prefix="og: https://ogp.me/ns#">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>BufferLab | Production Line Simulation &amp; Buffer Optimization</title>
 <meta name="description" content="Simulate machine downtime, size buffers between stations and see how often your line meets its throughput target over 100 simulated shifts.">
 <meta property="og:type" content="website">
@@ -11,7 +13,10 @@
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="BufferLab simulation of a bottling line with four stations and three buffers.">
+<meta property="og:image:type" content="image/png">
 <link rel="stylesheet" href="lab.css">
+</head>
+<body>
 <header><nav><strong><svg width="34" height="34" viewBox="0 0 34 34"><path fill="#088579" d="M1 9L17 1 33 9 17 17ZM1 14L17 22 33 14V20L17 28 1 20Z"/><path fill="#143848" d="M1 23L17 31 33 23V26L17 34 1 26Z"/></svg>Buffer<span>Lab</span></strong>
 <div id="tabs"><button data-view="live">Simulation</button><button data-view="build">Line setup</button><button data-view="opt">Optimize</button></div>
 <button id="help">ⓘ &nbsp; Quick guide</button></nav></header>
@@ -21,7 +26,7 @@
 <p><b>3. Compare</b> changes in Optimize. Estimates use fresh shifts without manual faults. Applying a change resets the line.</p>
 <details><summary>Model assumptions</summary><p>Each station processes one part at a time. Transfers take zero simulated time. Queues show up to five parts and the exact count. Supply and discharge are unlimited. Random failures occur during processing and repairs resume the interrupted cycle.</p><p>Failures and repairs use exponential times. The machining example approximates tool stops as random. No planned breaks, scrap, rework or parallel machines are modeled. Comparisons start empty without manual faults.</p><p>Throughput includes startup. The trend shows each minute’s output scaled to an hourly rate. Example inputs are illustrative. Check your line against measured shifts before making equipment decisions.</p></details></dialog>
 <main>
-<div class="row heading"><h1 id="title">Production line</h1><label>Scenario &nbsp;<select id="example"></select></label></div>
+<div class="row heading"><h1 id="title">BufferLab | Production Line Simulation &amp; Buffer Optimization</h1><label>Scenario &nbsp;<select id="example"></select></label></div>
 <div class="row targets"><label>Target (parts/h) <input type="number" id="target" min="0" step="any"></label>
 <output id="pace"></output>
 <button id="assumptions">Model assumptions</button></div>
@@ -183,3 +188,5 @@ setupFiles()
 $('example').onchange()
 advance(3600)
 </script>
+</body>
+</html>
