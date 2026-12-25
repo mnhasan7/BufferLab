@@ -27,30 +27,35 @@ class Trends {
   }
 }
 
-function drawTrends(samples,container,caption){
-  const last=samples.at(-1)
-  caption.textContent=last
-    ? 'Minutes '+samples[0].minute+'–'+last.minute+' · Each point covers one minute. Values show the latest completed minute.'
-    : 'The first point appears after 60 simulated seconds. Charts retain the latest eight hours.'
-  function chart(key,label,color,digits){
-    const max=Math.max(1,Math.ceil(Math.max(...samples.map(s=>s[key]))))
-    const x=i=>48+390*i/Math.max(1,samples.length-1)
-    const y=v=>142-126*v/max
-    const points=samples.map((s,i)=>x(i)+','+y(s[key])).join(' ')
-    const value=last?last[key].toFixed(digits):'—'
-    return `<div><strong style="color:${color}">${value}</strong>${label}
-      <svg viewBox="0 0 464 176" role="img" aria-label="${label} by simulation minute">
-      ${[0,max/2,max].map(v=>`<path stroke="#365061" d="M48 ${y(v)}h390"/>
-        <text x="42" y="${y(v)+4}" text-anchor="end">${v}</text>`).join('')}
-      <polyline points="${points}" stroke="${color}" stroke-width="2" fill="none"/>
-      ${last?`<circle cx="${x(samples.length-1)}" cy="${y(last[key])}" r="4" fill="${color}"/>
-        <text x="48" y="166">${samples[0].minute}</text>
-        <text x="243" y="166" text-anchor="middle">Minute</text>
-        <text x="438" y="166" text-anchor="end">${samples.length>1?last.minute:''}</text>`:''}
-      </svg></div>`
-  }
-  container.innerHTML=document.getElementById('plot').selectedIndex===0?chart('rate','Throughput (parts/h)','#00897a',0)
-    :chart('inventory','Average queued parts','#b06e12',2)
+// Keep individual minute readings visible behind the trailing five-minute mean.
+function drawTrends(samples,container,caption,target){
+ const rate=document.getElementById('plot').selectedIndex===0
+ const last=samples.at(-1)
+ const values=samples.map(s=>rate?s.rate:s.inventory)
+ const goal=rate&&target>0?target:0
+ const top=Math.max(1,Math.ceil(Math.max(goal,...values)))
+ const x=i=>49+390*i/Math.max(1,values.length-1)
+ const y=v=>147-128*v/top
+ const line=(points,offset,stroke,width)=>`<polyline fill="none" stroke="${stroke}" stroke-width="${width}" stroke-linejoin="round"
+    points="${points.map((v,i)=>x(i+offset)+','+y(v)).join(' ')}"/>`
+ const rolling=values.slice(4).map((_,i)=>values.slice(i,i+5).reduce((a,b)=>a+b,0)/5)
+ const smooth=rate&&rolling.length>0
+ const value=smooth?rolling.at(-1):values.at(-1)
+ const label=rate?(smooth?'5 min avg · parts/h':'Latest minute · parts/h'):'Avg. queue · parts'
+ const tick=n=>n>=10000?n.toExponential(1):Number(n.toFixed(2))
+ container.innerHTML=`<strong>${last?Number(value.toFixed(2)):'—'}</strong>${label}
+ <svg viewBox="0 0 464 180" role="img" aria-label="${label} by minute">
+ ${[0,top/2,top].map(v=>`<path d="M49 ${y(v)}h390"/><text x="42" y="${y(v)+4}" text-anchor="end">${tick(v)}</text>`).join('')}
+ ${goal?`<line x1="49" x2="439" y1="${y(goal)}" y2="${y(goal)}" stroke="#27765f" stroke-dasharray="5 4" stroke-width="1.6"/>`:''}
+ ${smooth?line(values,0,'#bcbcb8',1):''}
+ ${line(smooth?rolling:values,smooth?4:0,'#151515',2)}
+ ${last?`<circle cx="${x(values.length-1)}" cy="${y(value)}" r="3" />
+ <text x="49" y="170">${samples[0].minute}</text><text x="244" y="170" text-anchor="middle">Minute</text>
+ <text x="439" y="170" text-anchor="end">${values.length>1?last.minute:''}</text>`:''}
+ </svg>`
+ caption.textContent=last?
+   (goal?'Dashed line = target of '+goal+' parts/h. ':'')+
+   (smooth?'Gray shows each minute. Black shows the last five minutes averaged at each point.':rate?'Each minute scaled to an hourly rate.':'Time-weighted inventory across all buffers.') :
+   'Run for one simulated minute to see the first reading.'
 }
 if(typeof module!=='undefined') module.exports=Trends
-

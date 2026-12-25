@@ -1,4 +1,4 @@
-# BufferLab v0.1.0-beta
+# BufferLab v0.2.0-beta
 
 Explore how machine speeds, downtime and storage affect finished parts per hour.
 
@@ -22,7 +22,7 @@ Enter cycles in seconds, variation in percent, MTBF in operating hours, MTTR in 
 
 Unlimited raw feed and discharge, one part per station, FIFO storage, instantaneous transfer, blocking after processing. Exponential failure clocks advance only during production. Exponential repairs resume interrupted work. Manual faults preserve remaining failure life. Throughput includes startup. Seeded runs use one shared random stream.
 
-Shift trends retain 480 completed minutes. Each minute's output is multiplied by 60 for an hourly rate. Average queued parts is the time-weighted sum across buffers, excluding parts held by machines. The headline rate covers the whole run.
+Shift trends retain 480 completed minutes. Each minute's output is multiplied by 60 for an hourly rate. Average queued parts is the time-weighted sum across buffers, excluding parts held by machines. After five minutes the chart overlays a trailing five-minute average in black. The dashed line marks the target. The headline rate covers the whole run.
 
 ## Sizing buffers
 Choose a scenario or edit the station settings. Enter finished parts per hour and a maximum number of storage slots per gap. Select Size buffers, review the results, then apply to reset the line with those capacities. The limit applies to proposed layouts. The current layout is always included for comparison.

@@ -23,6 +23,22 @@ window.onload=()=>{
    }
  }
  check('live')
+ function checkParts(){
+   for(const gap of document.querySelectorAll('.gap')){
+     const lane=gap.firstChild.getBoundingClientRect()
+     for(const part of gap.firstChild.children){
+       const box=part.getBoundingClientRect()
+       if(box.left<lane.left-1||box.right>lane.right+1||box.top<lane.top-1||box.bottom>lane.bottom+1)errors.push('part outside belt')
+     }
+   }
+ }
+ checkParts()
+ if(!$('charts').querySelector('line')||$('charts').querySelectorAll('polyline').length!==2)errors.push('target and trend')
+ $('plot').selectedIndex=1
+ $('plot').onchange()
+ if($('charts').querySelector('line'))errors.push('target on queue chart')
+ $('plot').selectedIndex=0
+ $('plot').onchange()
  if(innerWidth<=900){
    const verifyFlow=()=>{
      const machines=[...document.querySelectorAll('.machine')]
