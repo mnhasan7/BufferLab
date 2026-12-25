@@ -4,6 +4,8 @@ Explore how machine speeds, downtime and storage affect finished parts per hour.
 
 **[Open BufferLab in your browser](https://mnhasan7.github.io/BufferLab/)**
 
+![BufferLab dashboard showing the machining line, station utilization and throughput trends](preview.png)
+
 To run offline, download and extract the repository, then open `index.html` in a browser. No installation or server is required.
 
 ## Get started

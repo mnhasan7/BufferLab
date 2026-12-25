@@ -69,6 +69,11 @@ window.onload=()=>{
  }
  if(sim.m[0].mtbf!==7200||sim.m[0].mttr!==300)errors.push('units')
  const saved=JSON.stringify(lineData())
+ const legacy=JSON.parse(saved)
+ legacy.version=1
+ legacy.stations.forEach((station,i)=>station.art=i+5)
+ if(parseLine(legacy).some((row,i)=>row.art!==i))errors.push('legacy graphics')
+ if(parseLine({...legacy,version:2}).some((row,i)=>row.art!==i+5))errors.push('new graphics')
  $('minus').click()
  loadData(JSON.parse(saved))
  if(JSON.stringify(lineData())!==saved||sim.time!==0)errors.push('save/load')

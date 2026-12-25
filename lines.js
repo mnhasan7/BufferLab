@@ -1,6 +1,6 @@
 function parseLine(data){
  const {stations,seed,target,limit,cut,repairCut,extra}=data
- if(data.version!==1||!Array.isArray(stations)||stations.length<2||stations.length>10||
+ if(![1,2].includes(data.version)||!Array.isArray(stations)||stations.length<2||stations.length>10||
     !Number.isSafeInteger(seed)||!Number.isFinite(target)||target<=0||
     !Number.isSafeInteger(limit)||limit<0||!Number.isSafeInteger(extra)||extra<1||
     ![cut,repairCut].every(x=>Number.isFinite(x)&&x>0&&x<100))
@@ -9,14 +9,15 @@ function parseLine(data){
    if(typeof name!=='string'||name.length>32||!Number.isInteger(art)||art<0||art>9||
       !Number.isFinite(variation)||!Number.isSafeInteger(slots)||slots<0||
       ![cycleSec,mtbfSec,mttrSec].every(Number.isFinite))throw Error('Invalid station settings.')
-   return Object.assign([cycleSec,variation,mtbfSec,mttrSec,slots],{label:name,art})
+   // The first file format cycled through five machine illustrations.
+   return Object.assign([cycleSec,variation,mtbfSec,mttrSec,slots],{label:name,art:data.version===1?art%5:art})
  })
  new Line(settings.map(([cycle,v,mtbf,mttr])=>({cycle,jitter:v/100,mtbf,mttr})),settings.slice(0,-1).map(r=>r[4]),seed)
  return settings
 }
 const controls=['seed','target','limit','cut','repairCut','extra']
 function lineData(){
- const data={version:1,stations:rows.map(r=>({
+ const data={version:2,stations:rows.map(r=>({
    name:r.label||'',art:r.art,cycleSec:r[0],variation:r[1],mtbfSec:r[2],mttrSec:r[3],slots:r[4]
  }))}
  for(const id of controls)data[id]=$(id).valueAsNumber
